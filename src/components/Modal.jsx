@@ -8,8 +8,10 @@ export const Modal = ({ isOpen, onClose, title, children }) => {
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-content" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
-          <h3 style={{ margin: 0 }}>{title}</h3>
-          <Button variant="secondary" onClick={onClose}>✕</Button>
+          <h3 className="modal-title">{title}</h3>
+          <Button variant="secondary" onClick={onClose}>
+            ✕
+          </Button>
         </div>
         <div>{children}</div>
       </div>

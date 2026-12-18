@@ -9,19 +9,31 @@ import { Slider } from './components/Slider';
 import { Accordion } from './components/Accordion';
 import { Tabs } from './components/Tabs';
 import { Icon } from './components/Icon';
-import { MapWidget } from './components/MapWidget';
+import { Avatar } from './components/Avatar';
+import { UserCard } from './components/UserCard';
+import { RegisterForm } from './components/RegisterForm';
+import { ProfileCarousel } from './components/ProfileCarousel';
+import { ThemeToggle } from './components/ThemeToggle';
+import jasonImg from './assets/Jason_Todd_Hush_vol.2.jpg';
+import johnnyImg from './assets/Johnny_mk1.webp';
 
-const ShowcasePage = ({ email, onSaveEmail }) => {
+const characters = [
+  { name: 'Jason Todd', email: 'redhood@gotham.com', role: 'Антигерой', avatar: jasonImg },
+  { name: 'Johnny Cage', email: 'cage@hollywood.com', role: 'Боец MK', avatar: johnnyImg },
+];
+
+const ShowcasePage = ({ email, onSaveEmail, favorites, onToggleFavorite }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [inputVal, setInputVal] = useState(email);
   const [page, setPage] = useState(1);
+  const [registeredUser, setRegisteredUser] = useState(null);
 
   return (
     <div>
-      <h1>UI Kit — Витрина на JS</h1>
+      <h1>UIKit</h1>
 
       <section>
-        <h2>1. Кнопки и иконки</h2>
+        <h2>Кнопки и иконки</h2>
         <div className="row">
           <Button variant="primary"><Icon name="Check" /> Подтвердить</Button>
           <Button variant="secondary"><Icon name="Settings" /> Настройки</Button>
@@ -29,7 +41,7 @@ const ShowcasePage = ({ email, onSaveEmail }) => {
       </section>
 
       <section>
-        <h2>2. Форма, инпут и модальное окно</h2>
+        <h2>Форма, инпут и модальное окно</h2>
         <p>Текущий Email: <strong>{email || 'не задан'}</strong></p>
         <Button onClick={() => setIsModalOpen(true)}>Открыть форму</Button>
 
@@ -48,7 +60,34 @@ const ShowcasePage = ({ email, onSaveEmail }) => {
       </section>
 
       <section>
-        <h2>3. Вкладки (Tabs), Аккордеон и Слайдер</h2>
+        <h2>Регистрация с SHA-256 хэшем и профиль</h2>
+        {registeredUser ? (
+          <div>
+            <UserCard
+              avatar={jasonImg}
+              name={registeredUser.name}
+              email={registeredUser.email}
+              role="Новый участник"
+              onAction={() => setRegisteredUser(null)}
+            />
+            <small>Хэш пароля: <code>{registeredUser.passwordHash.slice(0, 24)}...</code></small>
+          </div>
+        ) : (
+          <RegisterForm onRegister={(user) => setRegisteredUser(user)} />
+        )}
+      </section>
+
+      <section>
+        <h2>Листание профилей</h2>
+        <ProfileCarousel
+          profiles={characters}
+          favorites={favorites}
+          onToggleFavorite={onToggleFavorite}
+        />
+      </section>
+
+      <section>
+        <h2>Вкладки, Аккордеон и Слайдер</h2>
         <Tabs
           tabs={[
             {
@@ -69,8 +108,8 @@ const ShowcasePage = ({ email, onSaveEmail }) => {
               content: (
                 <Slider
                   items={[
-                    <div style={{ padding: '40px', background: '#f1f5f9', textAlign: 'center' }}>Слайд 1</div>,
-                    <div style={{ padding: '40px', background: '#e2e8f0', textAlign: 'center' }}>Слайд 2</div>,
+                    <div className="slide-card">Слайд 1</div>,
+                    <div className="slide-card-alt">Слайд 2</div>,
                   ]}
                 />
               ),
@@ -80,13 +119,16 @@ const ShowcasePage = ({ email, onSaveEmail }) => {
       </section>
 
       <section>
-        <h2>4. Пагинация (Страница {page})</h2>
-        <Pagination currentPage={page} totalPages={5} onPageChange={setPage} />
+        <h2>Аватарки персонажей</h2>
+        <div className="row">
+          <Avatar src={jasonImg} name="Jason Todd" />
+          <Avatar src={johnnyImg} name="Johnny Cage" />
+        </div>
       </section>
 
       <section>
-        <h2>5. Карта</h2>
-        <MapWidget center={[55.0302, 82.9204]} markerText="Новосибирск" />
+        <h2>Пагинация ({page})</h2>
+        <Pagination currentPage={page} totalPages={5} onPageChange={setPage} />
       </section>
     </div>
   );
@@ -94,17 +136,64 @@ const ShowcasePage = ({ email, onSaveEmail }) => {
 
 export function App() {
   const [userEmail, setUserEmail] = useState('');
+  const [favorites, setFavorites] = useState([]);
+
+  const toggleFavorite = (profile) => {
+    setFavorites((prev) =>
+      prev.some((item) => item.email === profile.email)
+        ? prev.filter((item) => item.email !== profile.email)
+        : [...prev, profile]
+    );
+  };
 
   return (
     <BrowserRouter>
-      <nav className="row" style={{ marginBottom: '20px', paddingBottom: '12px', borderBottom: '1px solid #cbd5e1' }}>
-        <Link to="/">Витрина</Link>
-        <Link to="/profile">Профиль ({userEmail || 'Гость'})</Link>
+      <nav className="navbar">
+        <Link to="/">Главная страница</Link>
+        <Link to="/profile">
+          Профиль ({userEmail || 'Гость'}) Избранное: {favorites.length}
+        </Link>
+        <ThemeToggle />
       </nav>
 
       <Routes>
-        <Route path="/" element={<ShowcasePage email={userEmail} onSaveEmail={setUserEmail} />} />
-        <Route path="/profile" element={<div><h2>Профиль</h2><p>Сохраненный Email: {userEmail || 'пусто'}</p></div>} />
+        <Route
+          path="/"
+          element={
+            <ShowcasePage
+              email={userEmail}
+              onSaveEmail={setUserEmail}
+              favorites={favorites}
+              onToggleFavorite={toggleFavorite}
+            />
+          }
+        />
+        <Route
+          path="/profile"
+          element={
+            <div>
+              <h2>Профиль</h2>
+              <p>Email: <strong>{userEmail || 'пусто'}</strong></p>
+
+              <h3>Избранные персонажи ({favorites.length})</h3>
+              {favorites.length === 0 ? (
+                <p>Список пуст. Нажмите "В избранное" на главной странице.</p>
+              ) : (
+                favorites.map((fav) => (
+                  <UserCard
+                    key={fav.email}
+                    avatar={fav.avatar}
+                    name={fav.name}
+                    email={fav.email}
+                    role={fav.role}
+                    isFavorite={true}
+                    onToggleFavorite={() => toggleFavorite(fav)}
+                  />
+                ))
+              )}
+            </div>
+          }
+        />
       </Routes>
     </BrowserRouter>
   );
